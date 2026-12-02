@@ -9,6 +9,8 @@ Installation
 
 This package will soon be published on Packagist, however it is still in development.
 
+Requires PHP 8.1 or newer.
+
 Features
 ---
 

@@ -2,4 +2,7 @@ parameters:
     paths:
         - src
         - tests
+    excludePaths:
+        # Fixture uses PHP 8.4 to 8.6 syntax, which PHPStan rejects when running on older PHP versions
+        - tests/Lib/Analyzer/ModernSyntax/Sample
     level: 9

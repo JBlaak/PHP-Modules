@@ -113,7 +113,7 @@ class Analyzer
             return [];
         }
         //If import is from a PHP internal module even if we're not allowing undefined modules we should allow it
-        if ($moduleOfImport === null && $this->modules->allowUndefinedModules === false && $this->isInternalModule($import)) {
+        if ($moduleOfImport === null && $this->isInternalModule($import)) {
             return [];
         }
 
