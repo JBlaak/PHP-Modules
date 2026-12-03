@@ -27,6 +27,12 @@ class Modules
     public bool $shouldScanDirectories = false;
 
     /**
+     * Files defining modules (e.g. `modules.php`), checked for modules that are defined but never registered
+     * @var string[]
+     */
+    public array $definitionFiles = [];
+
+    /**
      * @param string $path
      * @param Module[] $modules
      */
@@ -81,6 +87,19 @@ class Modules
     public function ignoreFilenamePattern(string $ignoredFilenamePattern): Modules
     {
         $this->ignoredFilenamePatterns[] = $ignoredFilenamePattern;
+
+        return $this;
+    }
+
+    /**
+     * Mark a file as one that defines modules, so modules defined in it but never registered are reported.
+     * The `modules` CLI does this for your `modules.php` automatically.
+     */
+    public function definedIn(string $file): Modules
+    {
+        if (!in_array($file, $this->definitionFiles, true)) {
+            $this->definitionFiles[] = $file;
+        }
 
         return $this;
     }
