@@ -13,13 +13,13 @@ jobs:
     strategy:
       matrix:
         operating-system: [ ubuntu-latest ]
-        php-versions: [ '8.1' , '8.2', '8.3', '8.4' ]
+        php-versions: [ '8.1', '8.2', '8.3', '8.4', '8.5', '8.6' ]
         dependency-stability: [ prefer-stable ]
 
     name: Tests
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: Install PHP versions
         uses: shivammathur/setup-php@v2
         with:
@@ -47,13 +47,15 @@ jobs:
         include:
           - php-versions: '8.1'
             dependency-stability: prefer-lowest
-          - php-versions: '8.4'
+          - php-versions: '8.6'
+            dependency-stability: prefer-lowest
+          - php-versions: '8.6'
             dependency-stability: prefer-stable
 
     name: Tests (${{ matrix.dependency-stability }}, PHP ${{ matrix.php-versions }})
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: Install PHP versions
         uses: shivammathur/setup-php@v2
         with:

@@ -26,18 +26,9 @@ class AnalyzerTestCase extends TestCase
         $classDefinitions = [];
         foreach ($classes as $class) {
             if ($path === null) {
-                /** @var ClassName|string|null $className */
-                $className = null;
-                if ($class instanceof ClassDefinition) {
-                    $className = $class->className;
-                }
-                if (is_string($class)) {
-                    $className = $class;
-                }
-                if ($className !== null) {
-                    //Transforms namespace App\ModuleA\ClassA to PSR-4 path app/ModuleA/ClassA
-                    $path = lcfirst(str_replace('\\', '/', $className));
-                }
+                $className = $class instanceof ClassDefinition ? $class->className : $class;
+                //Transforms namespace App\ModuleA\ClassA to PSR-4 path app/ModuleA/ClassA
+                $path = lcfirst(str_replace('\\', '/', $className));
             }
             if ($class instanceof ClassDefinition) {
                 $classDefinitions[] = $class;

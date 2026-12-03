@@ -26,11 +26,7 @@ class DefinitionsGatherer
      */
     public function gather(): array
     {
-        $parserFactory = new ParserFactory;
-        // php-parser 5 replaced create() with createForNewestSupportedVersion(), php-parser 4 only has create()
-        $parser = method_exists($parserFactory, 'createForNewestSupportedVersion')
-            ? $parserFactory->createForNewestSupportedVersion()
-            : $parserFactory->create(ParserFactory::PREFER_PHP7);
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $traverser = new NodeTraverser;
         $traverser->addVisitor(new NameResolver());
 
