@@ -20,6 +20,7 @@ use PhpModules\Lib\Internal\ModuleDefinitionsParser;
 use PhpModules\Lib\Internal\ModulesProcessor;
 use PhpModules\Lib\Internal\SingleDependency;
 use ReflectionClass;
+use ReflectionFunction;
 
 #[Exposed]
 class Analyzer
@@ -30,7 +31,6 @@ class Analyzer
      */
     private const GLOBAL_IGNORED_NAMESPACES = [
         'PhpModules\\Attributes',
-        'Closure',
     ];
 
     /**
@@ -97,7 +97,7 @@ class Analyzer
             return [];
         }
 
-        // Globally ignored imports (framework attributes, built-in classes) are always allowed
+        // Globally ignored imports (framework attributes) are always allowed
         if ($this->isGloballyIgnored($import)) {
             return [];
         }
@@ -309,18 +309,30 @@ class Analyzer
         return $moduleOfNamespace;
     }
 
+    /**
+     * Whether the import is a built-in of PHP or one of its extensions: a class, interface,
+     * trait or enum (e.g. Closure, Countable, Throwable), a function or a constant.
+     * These are part of the language, not of a module, so importing them is always allowed.
+     */
     private function isInternalModule(Importable $import): bool
     {
-        $internalDefinedClasses = array_filter(
-            get_declared_classes(),
-            function ($className) {
-                return call_user_func(
-                    array(new ReflectionClass($className), 'isInternal')
-                );
-            }
-        );
+        $name = (string)$import;
 
-        return in_array((string)$import, $internalDefinedClasses);
+        // Internal symbols are always loaded, so never trigger the autoloader for user code
+        if (class_exists($name, false) || interface_exists($name, false) || trait_exists($name, false)) {
+            return (new ReflectionClass($name))->isInternal();
+        }
+
+        if (function_exists($name)) {
+            return (new ReflectionFunction($name))->isInternal();
+        }
+
+        if (defined($name)) {
+            $userConstants = get_defined_constants(true)['user'] ?? [];
+            return !array_key_exists($name, $userConstants);
+        }
+
+        return false;
     }
 
     private function isGloballyIgnored(Importable $import): bool
