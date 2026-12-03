@@ -13,8 +13,10 @@ use PhpModules\Lib\Errors\Error;
 use PhpModules\Lib\Errors\MissingDependency;
 use PhpModules\Lib\Errors\NotPublicError;
 use PhpModules\Lib\Errors\Undefined;
+use PhpModules\Lib\Errors\UnregisteredModule;
 use PhpModules\Lib\Errors\UnusedDependency;
 use PhpModules\Lib\Internal\DefinitionsGatherer;
+use PhpModules\Lib\Internal\ModuleDefinitionsParser;
 use PhpModules\Lib\Internal\ModulesProcessor;
 use PhpModules\Lib\Internal\SingleDependency;
 use ReflectionClass;
@@ -76,6 +78,7 @@ class Analyzer
         }
 
         $errors = array_merge($errors, $this->getErrorsFromUnusedDependencies($allDependencies));
+        $errors = array_merge($errors, $this->getErrorsFromUnregisteredModules());
 
         return new AnalysisResult($errors, []);
     }
@@ -228,12 +231,64 @@ class Analyzer
     {
         $errors = [];
         foreach ($allDependencies as $dependency) {
-            if (!$dependency->isUsed) {
+            // An unregistered dependency can never be marked as used, it is reported as unregistered instead
+            if (!$dependency->isUsed && $this->isRegistered($dependency->dependency->namespace)) {
                 $errors[] = new UnusedDependency($dependency->module, $dependency->dependency);
             }
         }
 
         return $errors;
+    }
+
+    /**
+     * Modules that are defined, either in a definition file or as a dependency of a registered module,
+     * but that are never registered with `Modules`.
+     *
+     * @return Error[]
+     */
+    private function getErrorsFromUnregisteredModules(): array
+    {
+        /** @var array<string, true> $reported */
+        $reported = [];
+        $errors = [];
+
+        $parser = new ModuleDefinitionsParser();
+        foreach ($this->modules->definitionFiles as $file) {
+            foreach ($parser->parse($file) as $definedModule) {
+                $namespace = (string)$definedModule->namespace;
+                if (isset($reported[$namespace]) || $this->isRegistered($definedModule->namespace)) {
+                    continue;
+                }
+                $reported[$namespace] = true;
+                $errors[] = new UnregisteredModule($definedModule->namespace, $definedModule->file, $definedModule->line);
+            }
+        }
+
+        foreach ($this->modules->modules as $module) {
+            foreach ($module->dependencies as $dependency) {
+                if (!$dependency instanceof Module) {
+                    continue;
+                }
+                $namespace = (string)$dependency->namespace;
+                if (isset($reported[$namespace]) || $this->isRegistered($dependency->namespace)) {
+                    continue;
+                }
+                $reported[$namespace] = true;
+                $errors[] = new UnregisteredModule($dependency->namespace, dependent: $module);
+            }
+        }
+
+        return $errors;
+    }
+
+    private function isRegistered(NamespaceName $namespace): bool
+    {
+        foreach ($this->modules->modules as $module) {
+            if ($module->namespace->isEqual($namespace)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -43,6 +43,10 @@ return Modules::builder('./src')->register([$persistence, $http])
 It is by design that you can't create cyclic dependencies since this is the thing that we are trying to avoid with this
 design pattern.
 
+A module that is defined but never passed to `register()` is reported as an error. This covers modules created in your
+`modules.php` (and in sub module `modules.php` files) with a literal namespace, and modules that a registered module
+depends on.
+
 Strict modules
 ---
 

@@ -45,6 +45,7 @@ class ModulesProcessor
                     throw new PHPModulesException($file->getPathname() . ' must return an instance of SubModules');
                 }
                 $modules[] = $subModules;
+                $this->modules->definedIn($file->getPathname());
             }
         }
 

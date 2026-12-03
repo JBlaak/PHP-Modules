@@ -19,7 +19,8 @@ class ModulesResolver
             echo 'Your configuration file should return an instance of ' . Modules::class;
             die(1);
         }
-        return $modules;
+        $realPath = realpath($path);
+        return $modules->definedIn($realPath === false ? $path : $realPath);
     }
 
 }
