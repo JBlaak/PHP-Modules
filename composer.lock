@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a989118659f7299653c05f127cd101f6",
+    "content-hash": "2e73450d0fd7b560f0921ff894e2f242",
     "packages": [
         {
             "name": "clue/graph",
