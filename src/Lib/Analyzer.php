@@ -316,6 +316,13 @@ class Analyzer
      */
     private function isInternalModule(Importable $import): bool
     {
+        if ($import->type === Importable::TYPE_FUNCTION) {
+            return $this->isInternalFunction((string)$import);
+        }
+        if ($import->type === Importable::TYPE_CONSTANT) {
+            return $this->isInternalConstant((string)$import);
+        }
+
         $name = (string)$import;
 
         // Internal symbols are always loaded, so never trigger the autoloader for user code
@@ -332,6 +339,27 @@ class Analyzer
             return !array_key_exists($name, $userConstants);
         }
 
+        return false;
+    }
+
+    /**
+     * Built-in functions such as `use function array_map;` are part of PHP, not of a module
+     */
+    private function isInternalFunction(string $name): bool
+    {
+        return function_exists($name) && (new ReflectionFunction($name))->isInternal();
+    }
+
+    /**
+     * Built-in constants such as `use const PHP_EOL;` are part of PHP, not of a module
+     */
+    private function isInternalConstant(string $name): bool
+    {
+        foreach (get_defined_constants(true) as $extension => $constants) {
+            if ($extension !== 'user' && array_key_exists($name, $constants)) {
+                return true;
+            }
+        }
         return false;
     }
 
