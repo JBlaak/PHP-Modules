@@ -3,6 +3,7 @@
 namespace Tests\Lib\Analyzer\StrictPublic;
 
 use PhpModules\Lib\Analyzer;
+use PhpModules\Lib\Errors\MissingDependency;
 use PhpModules\Lib\Module;
 use PhpModules\Lib\Modules;
 use PHPUnit\Framework\TestCase;
@@ -50,6 +51,25 @@ class StrictPublicAnalyzerTest extends TestCase
         $this->assertCount(1, $errors);
         $this->assertEquals('ClassB.php', basename($errors[0]->getFile()));
         $this->assertStringContainsString('Sample\ModuleA\Internal\InternalClassA', $errors[0]->getMessage());
+    }
+
+    public function test_run_strictModule_missingDependencyIsReportedBeforeNotPublic(): void
+    {
+        /* Given */
+        $sampleA = Module::strict(self::NAMESPACE_MODULEA, []);
+        $sampleB = Module::strict(self::NAMESPACE_MODULEB, []);
+        $modules = Modules::create(self::SAMPLE_DIR, [$sampleA, $sampleB]);
+
+        /* When */
+        $result = Analyzer::create($modules)->analyze();
+
+        /* Then */
+        $errors = $result->getFileSpecificErrors();
+        $this->assertCount(2, $errors);
+        foreach ($errors as $error) {
+            $this->assertInstanceOf(MissingDependency::class, $error);
+            $this->assertEquals('ClassB.php', basename($error->getFile()));
+        }
     }
 
     public function test_run_strictModule_cantHaveUnusedDependencies(): void
