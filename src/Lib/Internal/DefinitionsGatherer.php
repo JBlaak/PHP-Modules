@@ -70,11 +70,17 @@ class DefinitionsGatherer
                         }
                         $comment = implode("\n", $comment);
                     }
+                    $type = match ($import->type) {
+                        Node\Stmt\Use_::TYPE_FUNCTION => Importable::TYPE_FUNCTION,
+                        Node\Stmt\Use_::TYPE_CONSTANT => Importable::TYPE_CONSTANT,
+                        default => Importable::TYPE_CLASS,
+                    };
                     foreach ($import->uses as $use) {
                         $imports[] = Importable::fromArray(
                             explode('\\', $use->name->toString()),
                             $use->getStartLine(),
-                            $comment
+                            $comment,
+                            $type
                         );
                     }
                 }
