@@ -127,6 +127,16 @@ class Analyzer
             $this->markUsed($moduleOfFile, $moduleOfImport, $allDependencies);
         }
 
+        // The import must come from a module the file's module depends on. This is checked before
+        // the strict check below: whether there is a dependency at all matters more than whether
+        // the imported class is exposed
+        if (!$this->isDeclaredDependency($moduleOfFile, $import)) {
+            if ($moduleOfImport === null) {
+                return [new Undefined($fileDefinition->file, $import)];
+            }
+            return [new MissingDependency($fileDefinition->file, $import, $moduleOfFile, $moduleOfImport)];
+        }
+
         // If module of import is marked as a strict module the import should be marked as public
         if (
             $moduleOfImport !== null
@@ -136,17 +146,17 @@ class Analyzer
             return [new NotPublicError($fileDefinition->file, $import, $moduleOfImport)];
         }
 
-        // Allow importing classes from the same module
+        return [];
+    }
+
+    private function isDeclaredDependency(Module $moduleOfFile, Importable $import): bool
+    {
         foreach ($moduleOfFile->dependencies as $dependency) {
             if ($dependency->namespace->isParentOf($import)) {
-                return [];
+                return true;
             }
         }
-
-        if ($moduleOfImport === null) {
-            return [new Undefined($fileDefinition->file, $import)];
-        }
-        return [new MissingDependency($fileDefinition->file, $import, $moduleOfFile, $moduleOfImport)];
+        return false;
     }
 
     private function getModule(NamespaceName|ClassName|Importable $name): ?Module
